@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BRE4 (Achim) — SPP Operator Performance Kiosk</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & INDUSTRIAL WAREHOUSE THEME (FC Menu / Apollo / Rodeo)
+       ========================================================================== */
+    :root {
+      --bg-page: #F3F4F6;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --header-bg: #232F3E;
+      --header-border: #37475A;
+      --accent-orange: #FF9900;
+      --accent-orange-dark: #E47911;
+      --accent-orange-soft: #FFF7ED;
+      --accent-orange-border: #FDBA74;
+      --peer-slate: #475569;
+      --peer-slate-light: #64748B;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #9CA3AF;
+      --border-color: #E2E8F0;
+      --success-green: #16A34A;
+      --success-bg: #F0FDF4;
+      --warning-amber: #D97706;
+      --warning-bg: #FFFBEB;
+      --avg-line-color: #DC2626;
+      --target-line-color: #0284C7;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-elevated: 0 10px 25px -5px rgba(15, 23, 42, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       TOP NAVIGATION HEADER
+       ========================================================================== */
+    .top-bar {
+      background-color: var(--header-bg);
+      color: #FFFFFF;
+      padding: 14px 20px;
+      border-bottom: 3px solid var(--accent-orange);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .site-badge {
+      background: var(--accent-orange);
+      color: #111827;
+      font-weight: 800;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      text-transform: uppercase;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-subtitle {
+      font-size: 0.78rem;
+      color: #CBD5E1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background-color: #22C55E;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+      animation: pulseDot 2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .timer-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #E2E8F0;
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-logout {
+      background: #EF4444;
+      color: #FFFFFF;
+      border: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-logout:hover {
+      background: #DC2626;
+    }
+
+    .btn-logout:active {
+      transform: scale(0.98);
+    }
+
+    /* ==========================================================================
+       MAIN CONTAINER
+       ========================================================================== */
+    .main-container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      flex: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       SCREEN 1: BADGE SCAN LOGIN KIOSK
+       ========================================================================== */
+    .kiosk-wrapper {
+      max-width: 680px;
+      margin: 12px auto;
+    }
+
+    .kiosk-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-elevated);
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    .kiosk-heading {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .kiosk-desc {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      max-width: 520px;
+      margin: 0 auto 24px;
+    }
+
+    /* Animated RFID / Badge Scanner Target */
+    .scanner-stage {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      margin: 0 auto 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scanner-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 153, 0, 0.55);
+      animation: spinSlow 18s linear infinite;
+    }
+
+    .scanner-pulse {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      background: rgba(255, 153, 0, 0.08);
+      border: 2px solid rgba(255, 153, 0, 0.35);
+      animation: radarPulse 2.4s ease-out infinite;
+    }
+
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes radarPulse {
+      0% { transform: scale(0.92); opacity: 0.9; }
+      70% { transform: scale(1.08); opacity: 0.25; }
+      100% { transform: scale(0.92); opacity: 0.9; }
+    }
+
+    .badge-icon-box {
+      position: relative;
+      z-index: 2;
+      width: 96px;
+      height: 116px;
+      background: #FFFFFF;
+      border: 2px solid #CBD5E1;
+      border-radius: 10px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .badge-slot {
+      width: 26px;
+      height: 5px;
+      background: #CBD5E1;
+      border-radius: 99px;
+      margin-bottom: 8px;
+    }
+
+    .scan-laser {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      height: 3px;
+      background: var(--accent-orange);
+      box-shadow: 0 0 8px var(--accent-orange);
+      border-radius: 2px;
+      animation: laserSweep 2.2s ease-in-out infinite;
+    }
+
+    @keyframes laserSweep {
+      0%, 100% { top: 18px; }
+      50% { top: 94px; }
+    }
+
+    /* Primary Hardware Scan Buttons */
+    .hardware-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      max-width: 440px;
+      margin: 0 auto 16px;
+    }
+
+    @media (min-width: 520px) {
+      .hardware-actions {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .btn-primary-scan {
+      background: var(--header-bg);
+      color: #FFFFFF;
+      border: 2px solid var(--header-bg);
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary-scan:hover {
+      background: #1E293B;
+    }
+
+    .btn-secondary-scan {
+      background: #FFFFFF;
+      color: var(--text-primary);
+      border: 2px solid #CBD5E1;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary-scan:hover {
+      border-color: var(--accent-orange);
+      background: var(--accent-orange-soft);
+    }
+
+    /* Hardware Status / Feedback Box */
+    .status-banner {
+      max-width: 520px;
+      margin: 0 auto 22px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      text-align: left;
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .status-banner.info {
+      background: #EFF6FF;
+      border-color: #BFDBFE;
+      color: #1E40AF;
+    }
+
+    .status-banner.warning {
+      background: #FFFBEB;
+      border-color: #FDE68A;
+      color: #92400E;
+    }
+
+    .status-banner.success {
+      background: #F0FDF4;
+      border-color: #BBF7D0;
+      color: #166534;
+    }
+
+    /* Demo Profiles Section */
+    .demo-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0 14px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .demo-divider::before,
+    .demo-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-color);
+    }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .demo-profile-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: all 0.15s ease;
+    }
+
+    .demo-profile-btn:hover {
+      border-color: var(--accent-orange);
+      background: var(--accent-orange-soft);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-card);
+    }
+
+    .demo-profile-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .demo-badge-tag {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      background: #E2E8F0;
+      color: #334155;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .demo-profile-meta {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .demo-arrow {
+      color: var(--accent-orange-dark);
+      font-weight: 800;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    /* Camera Scanner Modal Overlay */
+    .camera-box {
+      margin: 14px auto;
+      max-width: 440px;
+      background: #0F172A;
+      border-radius: var(--radius-md);
+      padding: 12px;
+      color: #FFFFFF;
+    }
+
+    .camera-box video {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #1E293B;
+    }
+
+    /* ==========================================================================
+       SCREEN 2: OPERATOR UPH DASHBOARD
+       ========================================================================== */
+    .welcome-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .operator-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+      color: #111827;
+      font-weight: 800;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .operator-name {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .operator-meta {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .btn-simulate {
+      background: var(--accent-orange);
+      color: #111827;
+      border: 1px solid var(--accent-orange-dark);
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(255, 153, 0, 0.35);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-simulate:hover {
+      background: #F59E0B;
+    }
+
+    .btn-simulate:active {
+      transform: scale(0.97);
+    }
+
+    /* Threshold Warning Banner for < 2.0h Operator */
+    .threshold-alert {
+      background: var(--warning-bg);
+      border: 1.5px solid #F59E0B;
+      border-left: 6px solid #D97706;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      color: #78350F;
+      font-size: 0.9rem;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 768px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .kpi-card.highlight {
+      border-color: var(--accent-orange-border);
+      background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 100%);
+    }
+
+    .kpi-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .kpi-card.highlight .kpi-value {
+      color: #C2410C;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 5px;
+    }
+
+    /* Interactive Controls Bar */
+    .controls-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #CBD5E1;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #FFFFFF;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+
+    input:checked + .slider {
+      background-color: var(--header-bg);
+    }
+
+    input:checked + .slider::before {
+      transform: translateX(22px);
+    }
+
+    .toggle-label-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    .toggle-label-desc {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .scope-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .info-pill {
+      background: #F1F5F9;
+      border: 1px solid #CBD5E1;
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+
+    /* ==========================================================================
+       LEADERBOARD BAR CHART CARD
+       ========================================================================== */
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px 18px 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .chart-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .chart-subtitle {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    .legend-line-avg {
+      width: 16px;
+      height: 0;
+      border-top: 2.5px dashed var(--avg-line-color);
+    }
+
+    .legend-line-target {
+      width: 16px;
+      height: 0;
+      border-top: 2px dotted var(--target-line-color);
+    }
+
+    /* Chart Canvas Area with Reference Overlays */
+    .chart-plot-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    /* Column Header Row */
+    .chart-col-headers {
+      display: grid;
+      grid-template-columns: 36px minmax(115px, 165px) 1fr 92px;
+      gap: 10px;
+      align-items: center;
+      padding: 0 8px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    @media (max-width: 600px) {
+      .chart-col-headers {
+        grid-template-columns: 28px 104px 1fr 76px;
+        gap: 6px;
+        font-size: 0.68rem;
+      }
+    }
+
+    .bars-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 28px; /* Space at top for reference line badges */
+    }
+
+    /* Overlay Track that spans across the bar column only */
+    .reference-overlay-grid {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      /* Aligns cleanly with the bar column in both desktop & mobile */
+      left: calc(36px + minmax(115px, 165px) + 20px);
+      right: calc(92px + 18px);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Use JS-positioned overlay track so mobile/desktop alignment is 100% exact */
+    .overlay-track {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .ref-line {
+      position: absolute;
+      top: 22px;
+      bottom: 0;
+      width: 0;
+      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ref-line.avg {
+      border-left: 2.5px dashed var(--avg-line-color);
+    }
+
+    .ref-line.target {
+      border-left: 2px dotted var(--target-line-color);
+    }
+
+    .ref-tag {
+      position: absolute;
+      top: -22px;
+      transform: translateX(-50%);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    }
+
+    .ref-line.avg .ref-tag {
+      background: var(--avg-line-color);
+      color: #FFFFFF;
+    }
+
+    .ref-line.target .ref-tag {
+      background: #E0F2FE;
+      color: #0369A1;
+      border: 1px solid #7DD3FC;
+    }
+
+    /* Individual Operator Row */
+    .bar-row {
+      display: grid;
+      grid-template-columns: 36px minmax(115px, 165px) 1fr 92px;
+      gap: 10px;
+      align-items: center;
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      background: #FFFFFF;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, transform 0.25s ease;
+    }
+
+    @media (max-width: 600px) {
+      .bar-row {
+        grid-template-columns: 28px 104px 1fr 76px;
+        gap: 6px;
+        padding: 7px 4px;
+      }
+    }
+
+    .bar-row:nth-child(even) {
+      background: #F8FAFC;
+    }
+
+    .bar-row.is-user {
+      background: var(--accent-orange-soft);
+      border-color: var(--accent-orange-border);
+      box-shadow: 0 2px 6px rgba(255, 153, 0, 0.14);
+    }
+
+    .bar-row.is-under-threshold {
+      opacity: 0.85;
+      border-style: dashed;
+      border-color: #CBD5E1;
+    }
+
+    .rank-cell {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .bar-row.is-user .rank-cell {
+      color: #C2410C;
+    }
+
+    .name-cell {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .op-label {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .you-pill {
+      background: var(--accent-orange);
+      color: #111827;
+      font-size: 0.65rem;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 3px;
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+
+    .op-shift-meta {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Bar Track & Fill */
+    .bar-track {
+      position: relative;
+      width: 100%;
+      height: 28px;
+      background: #E2E8F0;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--peer-slate);
+      border-radius: 6px;
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+      min-width: 44px;
+    }
+
+    .bar-row.is-user .bar-fill {
+      background: linear-gradient(90deg, #F59E0B 0%, #FF9900 100%);
+    }
+
+    .bar-row.is-under-threshold .bar-fill {
+      background: #94A3B8;
+    }
+
+    .bar-uph-text {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.82rem;
+      color: #FFFFFF;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .bar-row.is-user .bar-uph-text {
+      color: #111827;
+      text-shadow: none;
+    }
+
+    /* Muted / Grayed-out Total Packages Column Beside the Bar */
+    .pkgs-cell {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .pkgs-badge {
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+      color: #9CA3AF; /* Intentionally muted/grayed-out per user request */
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .bar-row.is-user .pkgs-badge {
+      background: rgba(255, 255, 255, 0.75);
+      border-color: #FDBA74;
+      color: #78716C;
+    }
+
+    .pkgs-sub-bar {
+      width: 56px;
+      height: 3px;
+      background: #E5E7EB;
+      border-radius: 99px;
+      margin-top: 4px;
+      overflow: hidden;
+    }
+
+    .pkgs-sub-fill {
+      height: 100%;
+      background: #CBD5E1;
+      border-radius: 99px;
+    }
+
+    /* Footer Note */
+    .kiosk-footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 24px;
+      padding: 0 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       PERSISTENT TOP HEADER
+       ======================================================================== -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <span class="site-badge">BRE4 · ACHIM</span>
+      <div>
+        <div class="brand-title">SPP Operator Performance Kiosk</div>
+        <div class="brand-subtitle">
+          <span class="live-dot"></span>
+          <span id="shiftIndicator">Early Shift (Frühschicht) | SmartPac Line 1–4 Telemetry</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-actions hidden" id="headerSessionControls">
+      <div class="timer-pill" title="Auto-logout protects associate privacy on shared floor tablets">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span class="tabular" id="countdownText">30s</span>
+      </div>
+      <button type="button" class="btn-logout" id="logoutBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+        Log Out / Next Operator
+      </button>
+    </div>
+  </header>
+
+  <main class="main-container">
+
+    <!-- ======================================================================
+         SCREEN 1: BADGE SCAN LOGIN KIOSK
+         ====================================================================== -->
+    <section id="loginScreen" class="kiosk-wrapper">
+      <div class="kiosk-card">
+        <h1 class="kiosk-heading">Scan Amazon Badge to View SPP Rate</h1>
+        <p class="kiosk-desc">
+          Tap your HID/NFC security badge or scan your badge barcode to check your live Units Per Hour (UPH) against the last 3 shifts.
+        </p>
+
+        <!-- Animated Badge Scanner Graphic -->
+        <div class="scanner-stage" aria-hidden="true">
+          <div class="scanner-ring"></div>
+          <div class="scanner-pulse"></div>
+          <div class="badge-icon-box">
+            <div class="badge-slot"></div>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#232F3E" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+              <circle cx="9" cy="10" r="2.2"></circle>
+              <path d="M5.5 16c.8-1.8 2.2-2.5 3.5-2.5s2.7.7 3.5 2.5"></path>
+              <line x1="15" y1="9" x2="18.5" y2="9"></line>
+              <line x1="15" y1="12.5" x2="18.5" y2="12.5"></line>
+              <line x1="15" y1="16" x2="17.5" y2="16"></line>
+            </svg>
+            <div class="scan-laser"></div>
+          </div>
+        </div>
+
+        <!-- Hardware Scan Triggers (Web NFC & Camera Barcode) -->
+        <div class="hardware-actions">
+          <button type="button" class="btn-primary-scan" id="nfcScanBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"></path>
+              <path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"></path>
+              <path d="M12.91 4.1a15.91 15.91 0 0 1 .01 15.8"></path>
+              <path d="M16.37 2a20.16 20.16 0 0 1 0 20"></path>
+            </svg>
+            Tap / Scan Badge (Web NFC)
+          </button>
+
+          <button type="button" class="btn-secondary-scan" id="cameraScanBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+              <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+              <line x1="7" y1="12" x2="17" y2="12"></line>
+            </svg>
+            Scan Badge Barcode (Camera)
+          </button>
+        </div>
+
+        <!-- Optional Camera Preview Box -->
+        <div id="cameraContainer" class="camera-box hidden">
+          <video id="cameraPreview" playsinline muted></video>
+          <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+            <span id="cameraStatusText">Point camera at badge barcode...</span>
+            <button type="button" id="closeCameraBtn" style="background:#334155; color:#fff; border:none; padding:5px 10px; border-radius:4px; cursor:pointer;">Close</button>
+          </div>
+        </div>
+
+        <!-- Status / Hardware Compatibility Message -->
+        <div id="hardwareStatus" class="status-banner info">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0; margin-top:1px;">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <div id="hardwareStatusText">
+            <strong>Kiosk Ready:</strong> Tap an Android phone with NFC enabled, connect a USB/Bluetooth badge wedge reader, or select a <strong>Demo Profile</strong> below.
+          </div>
+        </div>
+
+        <!-- Quick-Tap Demo Profiles -->
+        <div class="demo-divider">Demo Profiles</div>
+
+        <div class="demo-grid">
+          <button type="button" class="demo-profile-btn" data-badge="40812">
+            <div>
+              <div class="demo-profile-title">
+                <span class="demo-badge-tag">Badge #40812</span>
+                <span>Lukas W.</span>
+              </div>
+              <div class="demo-profile-meta">6h 15m logged on SPP-02 · 4,094 packs · <strong>655 UPH</strong></div>
+            </div>
+            <span class="demo-arrow">→</span>
+          </button>
+
+          <button type="button" class="demo-profile-btn" data-badge="40944">
+            <div>
+              <div class="demo-profile-title">
+                <span class="demo-badge-tag">Badge #40944</span>
+                <span>Alex M. (Mid-Shift Pace)</span>
+              </div>
+              <div class="demo-profile-meta">4h 30m logged on SPP-01 · 2,439 packs · <strong>542 UPH</strong></div>
+            </div>
+            <span class="demo-arrow">→</span>
+          </button>
+
+          <button type="button" class="demo-profile-btn" data-badge="41019">
+            <div>
+              <div class="demo-profile-title">
+                <span class="demo-badge-tag">Badge #41019</span>
+                <span>Sam K. (Under 2-Hr Threshold)</span>
+              </div>
+              <div class="demo-profile-meta">1h 20m logged on SPP-04 · 920 packs · <strong>690 UPH</strong> (Tests anti-sprint filter)</div>
+            </div>
+            <span class="demo-arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SCREEN 2: OPERATOR UPH DASHBOARD
+         ====================================================================== -->
+    <section id="dashboardScreen" class="hidden">
+
+      <!-- Operator Identity + Live Pack Simulation Action -->
+      <div class="welcome-row">
+        <div class="operator-identity">
+          <div class="avatar-circle" id="userAvatar">LW</div>
+          <div>
+            <div class="operator-name" id="userGreeting">Lukas W. (Badge #40812)</div>
+            <div class="operator-meta" id="userStationMeta">Station SPP-02 · Early Shift · Qualified (&ge; 2.0h active)</div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-simulate" id="simulatePackBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+          Simulate Live Pack (+10 Packages)
+        </button>
+      </div>
+
+      <!-- Warning Banner Shown Only When Active User Has < 2.0 Hours -->
+      <div id="underThresholdBanner" class="threshold-alert hidden">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" style="flex-shrink:0; margin-top:1px;">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <div id="underThresholdText">
+          <strong>Minimum 2.0h active time required to appear on the ranked leaderboard.</strong> Your personal stats are shown below.
+        </div>
+      </div>
+
+      <!-- Top 4 KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card highlight">
+          <div class="kpi-label">Current Shift UPH</div>
+          <div class="kpi-value tabular" id="kpiUph">655 UPH</div>
+          <div class="kpi-sub" id="kpiUphDelta">+155 UPH vs 500 site target</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Packages Processed</div>
+          <div class="kpi-value tabular" id="kpiPackages">4,094</div>
+          <div class="kpi-sub">Total SmartPac units today</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Active Time on SPP</div>
+          <div class="kpi-value tabular" id="kpiTime">6h 15m</div>
+          <div class="kpi-sub" id="kpiTimeSub">Meets 2.0h leaderboard minimum</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">3-Shift Leaderboard Rank</div>
+          <div class="kpi-value tabular" id="kpiRank">#1 of 12</div>
+          <div class="kpi-sub" id="kpiRankSub">Sorted by UPH (highest first)</div>
+        </div>
+      </div>
+
+      <!-- Interactive Controls Bar -->
+      <div class="controls-bar">
+        <label class="toggle-group" for="minHoursToggle">
+          <span class="switch">
+            <input type="checkbox" id="minHoursToggle" checked />
+            <span class="slider"></span>
+          </span>
+          <div>
+            <div class="toggle-label-title">Enforce 2-Hour Minimum Shift Filter</div>
+            <div class="toggle-label-desc" id="filterStatusDesc">Active — Hiding short-sprint sessions under 2.0 hrs</div>
+          </div>
+        </label>
+
+        <div class="scope-pills">
+          <span class="info-pill">Rolling Window: Current + Prev 2 Shifts (24h)</span>
+          <span class="info-pill">Target Benchmark: 500 UPH</span>
+        </div>
+      </div>
+
+      <!-- Horizontal Bar Chart Card -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="chart-title">SPP Machine Operator UPH Leaderboard (Last 3 Shifts)</h2>
+            <p class="chart-subtitle">
+              Peer identities anonymized for floor privacy · Sorted descending by <strong>Units Per Hour (UPH)</strong> · Total volume shown muted on right
+            </p>
+          </div>
+
+          <div class="chart-legend">
+            <div class="legend-item">
+              <span class="legend-swatch" style="background: var(--accent-orange);"></span>
+              <span>You</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-swatch" style="background: var(--peer-slate);"></span>
+              <span>Anonymized Peers</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-line-avg"></span>
+              <span id="legendAvgLabel">3-Shift Avg</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-line-target"></span>
+              <span>500 Target</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart Plot Area -->
+        <div class="chart-plot-wrapper" id="chartPlotWrapper">
+          <div class="chart-col-headers" id="chartColHeaders">
+            <div style="text-align:center;">#</div>
+            <div>Operator / Shift</div>
+            <div>Units Per Hour (UPH)</div>
+            <div style="text-align:right;">Total Pkgs</div>
+          </div>
+
+          <div class="bars-container" id="barsContainer">
+            <!-- Dynamic reference lines overlay aligned to the bar column -->
+            <div class="overlay-track" id="overlayTrack">
+              <div class="ref-line target" id="targetRefLine">
+                <span class="ref-tag">Target: 500</span>
+              </div>
+              <div class="ref-line avg" id="avgRefLine">
+                <span class="ref-tag" id="avgRefTag">3-Shift Avg: 562 UPH</span>
+              </div>
+            </div>
+
+            <!-- Bar rows injected via JavaScript -->
+            <div id="barRowsMount"></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <footer class="kiosk-footer">
+      BRE4 Achim Fulfillment Center · SmartPac (SPP) Associate Self-Service Telemetry Prototype · Privacy-Preserving Peer Benchmarking
+    </footer>
+  </main>
+
+  <script>
+    /* ========================================================================
+       MOCK TELEMETRY DATASET (BRE4 ACHIM — CURRENT + PREVIOUS 2 SHIFTS)
+       Represents 12 trained SPP machine operators across the 3-shift window.
+       ======================================================================== */
+    const TARGET_UPH = 500;
+    const MIN_QUALIFIED_MINUTES = 120; // 2.0 hours anti-sprint filter
+    const CHART_MAX_UPH = 760; // Scale ceiling so 600-700 UPH bars breathe cleanly
+
+    // Initial operator records (all peers anonymized on render; active user unmasked)
+    const INITIAL_OPERATORS = [
+      { id: "40812", name: "Lukas W.", initials: "LW", station: "SPP-02", shift: "Current Shift", minutes: 375, packages: 4094 }, // 6h 15m -> 655 UPH
+      { id: "41019", name: "Sam K.",   initials: "SK", station: "SPP-04", shift: "Current Shift", minutes: 80,  packages: 920  }, // 1h 20m -> 690 UPH (< 2h!)
+      { id: "40701", name: "Peer A",   initials: "OP", station: "SPP-01", shift: "Prev Shift 1",  minutes: 450, packages: 4770 }, // 7h 30m -> 636 UPH
+      { id: "40702", name: "Peer B",   initials: "OP", station: "SPP-03", shift: "Prev Shift 2",  minutes: 420, packages: 4326 }, // 7h 00m -> 618 UPH
+      { id: "40703", name: "Peer C",   initials: "OP", station: "SPP-02", shift: "Current Shift", minutes: 340, packages: 3411 }, // 5h 40m -> 602 UPH
+      { id: "40704", name: "Peer D",   initials: "OP", station: "SPP-04", shift: "Prev Shift 1",  minutes: 460, packages: 4516 }, // 7h 40m -> 589 UPH
+      { id: "40705", name: "Peer E",   initials: "OP", station: "SPP-01", shift: "Prev Shift 2",  minutes: 390, packages: 3731 }, // 6h 30m -> 574 UPH
+      { id: "40706", name: "Peer F",   initials: "OP", station: "SPP-03", shift: "Current Shift", minutes: 310, packages: 2888 }, // 5h 10m -> 559 UPH
+      { id: "40944", name: "Alex M.",  initials: "AM", station: "SPP-01", shift: "Current Shift", minutes: 270, packages: 2439 }, // 4h 30m -> 542 UPH
+      { id: "40707", name: "Peer G",   initials: "OP", station: "SPP-02", shift: "Prev Shift 1",  minutes: 435, packages: 3828 }, // 7h 15m -> 528 UPH
+      { id: "40708", name: "Peer H",   initials: "OP", station: "SPP-04", shift: "Prev Shift 2",  minutes: 405, packages: 3456 }, // 6h 45m -> 512 UPH
+      { id: "40709", name: "Peer I",   initials: "OP", station: "SPP-03", shift: "Prev Shift 1",  minutes: 360, packages: 2946 }  // 6h 00m -> 491 UPH
+    ];
+
+    // Live mutable state
+    let operators = JSON.parse(JSON.stringify(INITIAL_OPERATORS));
+    let activeBadgeId = null;
+    let enforceMinTwoHours = true;
+    let inactivitySecondsLeft = 30;
+    let inactivityInterval = null;
+    let wedgeBuffer = "";
+    let wedgeLastKeyTime = 0;
+    let cameraStream = null;
+
+    // DOM references
+    const loginScreen = document.getElementById("loginScreen");
+    const dashboardScreen = document.getElementById("dashboardScreen");
+    const headerSessionControls = document.getElementById("headerSessionControls");
+    const countdownText = document.getElementById("countdownText");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const nfcScanBtn = document.getElementById("nfcScanBtn");
+    const cameraScanBtn = document.getElementById("cameraScanBtn");
+    const cameraContainer = document.getElementById("cameraContainer");
+    const cameraPreview = document.getElementById("cameraPreview");
+    const cameraStatusText = document.getElementById("cameraStatusText");
+    const closeCameraBtn = document.getElementById("closeCameraBtn");
+    const hardwareStatus = document.getElementById("hardwareStatus");
+    const hardwareStatusText = document.getElementById("hardwareStatusText");
+
+    const userAvatar = document.getElementById("userAvatar");
+    const userGreeting = document.getElementById("userGreeting");
+    const userStationMeta = document.getElementById("userStationMeta");
+    const simulatePackBtn = document.getElementById("simulatePackBtn");
+    const underThresholdBanner = document.getElementById("underThresholdBanner");
+    const underThresholdText = document.getElementById("underThresholdText");
+
+    const kpiUph = document.getElementById("kpiUph");
+    const kpiUphDelta = document.getElementById("kpiUphDelta");
+    const kpiPackages = document.getElementById("kpiPackages");
+    const kpiTime = document.getElementById("kpiTime");
+    const kpiTimeSub = document.getElementById("kpiTimeSub");
+    const kpiRank = document.getElementById("kpiRank");
+    const kpiRankSub = document.getElementById("kpiRankSub");
+
+    const minHoursToggle = document.getElementById("minHoursToggle");
+    const filterStatusDesc = document.getElementById("filterStatusDesc");
+    const legendAvgLabel = document.getElementById("legendAvgLabel");
+    const barRowsMount = document.getElementById("barRowsMount");
+    const overlayTrack = document.getElementById("overlayTrack");
+    const targetRefLine = document.getElementById("targetRefLine");
+    const avgRefLine = document.getElementById("avgRefLine");
+    const avgRefTag = document.getElementById("avgRefTag");
+
+    /* ========================================================================
+       HELPER FUNCTIONS
+       ======================================================================== */
+    function computeUph(packages, minutes) {
+      if (!minutes || minutes <= 0) return 0;
+      return Math.round((packages / minutes) * 60);
+    }
+
+    function formatMinutes(minutes) {
+      const hrs = Math.floor(minutes / 60);
+      const mins = minutes % 60;
+      return `${hrs}h ${String(mins).padStart(2, "0")}m`;
+    }
+
+    function setHardwareStatus(type, htmlMessage) {
+      hardwareStatus.className = `status-banner ${type}`;
+      hardwareStatusText.innerHTML = htmlMessage;
+    }
+
+    /* ========================================================================
+       SESSION & LOGIN MANAGEMENT
+       ======================================================================== */
+    function loginWithBadge(badgeId) {
+      const cleanId = String(badgeId).trim();
+      const found = operators.find(op => op.id === cleanId);
+
+      if (!found) {
+        // If an unknown badge is scanned via NFC/Camera/Wedge, map it to a live guest demo profile
+        setHardwareStatus(
+          "warning",
+          `<strong>Badge #${cleanId} scanned!</strong> Not in local BRE4 demo roster—logging in with <strong>Lukas W. (#40812)</strong> preview.`
+        );
+        activeBadgeId = "40812";
+      } else {
+        activeBadgeId = found.id;
+      }
+
+      stopCamera();
+      loginScreen.classList.add("hidden");
+      dashboardScreen.classList.remove("hidden");
+      headerSessionControls.classList.remove("hidden");
+
+      resetInactivityTimer();
+      renderDashboard();
+      requestAnimationFrame(alignOverlayTrack);
+    }
+
+    function logoutSession() {
+      activeBadgeId = null;
+      clearInterval(inactivityInterval);
+      inactivityInterval = null;
+
+      dashboardScreen.classList.add("hidden");
+      headerSessionControls.classList.add("hidden");
+      loginScreen.classList.remove("hidden");
+    }
+
+    function resetInactivityTimer() {
+      inactivitySecondsLeft = 30;
+      countdownText.textContent = `${inactivitySecondsLeft}s`;
+
+      if (inactivityInterval) clearInterval(inactivityInterval);
+      inactivityInterval = setInterval(() => {
+        if (!activeBadgeId) return;
+        inactivitySecondsLeft -= 1;
+        countdownText.textContent = `${inactivitySecondsLeft}s`;
+        if (inactivitySecondsLeft <= 0) {
+          logoutSession();
+        }
+      }, 1000);
+    }
+
+    /* ========================================================================
+       DASHBOARD & BAR CHART RENDERING
+       ======================================================================== */
+    function renderDashboard() {
+      const currentUser = operators.find(op => op.id === activeBadgeId);
+      if (!currentUser) return;
+
+      const userUph = computeUph(currentUser.packages, currentUser.minutes);
+      const isUserQualified = currentUser.minutes >= MIN_QUALIFIED_MINUTES;
+
+      // 1. Update Header Identity
+      userAvatar.textContent = currentUser.initials;
+      userGreeting.textContent = `${currentUser.name} (Badge #${currentUser.id})`;
+      userStationMeta.textContent = `Station ${currentUser.station} · ${currentUser.shift} · ${
+        isUserQualified ? "Qualified (≥ 2.0h active)" : "Under 2.0h Minimum"
+      }`;
+
+      // 2. Show/Hide Under-2-Hour Threshold Alert Banner
+      if (!isUserQualified && enforceMinTwoHours) {
+        const minsRemaining = MIN_QUALIFIED_MINUTES - currentUser.minutes;
+        underThresholdBanner.classList.remove("hidden");
+        underThresholdText.innerHTML = `
+          <strong>Minimum 2.0h active time required to appear on the ranked leaderboard.</strong>
+          You currently have <strong>${formatMinutes(currentUser.minutes)}</strong> logged (${minsRemaining}m remaining).
+          Your personal stats are shown below, and peers are compared separately.
+        `;
+      } else {
+        underThresholdBanner.classList.add("hidden");
+      }
+
+      // 3. Filter & Sort Leaderboard (Descending by UPH)
+      const qualifiedList = operators
+        .filter(op => !enforceMinTwoHours || op.minutes >= MIN_QUALIFIED_MINUTES)
+        .map(op => ({
+          ...op,
+          uph: computeUph(op.packages, op.minutes),
+          isUser: op.id === currentUser.id,
+          isQualified: op.minutes >= MIN_QUALIFIED_MINUTES
+        }))
+        .sort((a, b) => b.uph - a.uph);
+
+      // Compute 3-shift average across qualified operators
+      const totalQualifiedUph = qualifiedList.reduce((acc, item) => acc + item.uph, 0);
+      const threeShiftAvgUph = qualifiedList.length > 0
+        ? Math.round(totalQualifiedUph / qualifiedList.length)
+        : TARGET_UPH;
+
+      // 4. Update KPI Cards
+      kpiUph.textContent = `${userUph} UPH`;
+      const deltaTarget = userUph - TARGET_UPH;
+      kpiUphDelta.textContent = `${deltaTarget >= 0 ? "+" : ""}${deltaTarget} UPH vs ${TARGET_UPH} site target`;
+
+      kpiPackages.textContent = currentUser.packages.toLocaleString();
+      kpiTime.textContent = formatMinutes(currentUser.minutes);
+      kpiTimeSub.textContent = isUserQualified
+        ? "Meets 2.0h leaderboard minimum"
+        : `Needs ${MIN_QUALIFIED_MINUTES - currentUser.minutes}m more to rank`;
+
+      const userRankIndex = qualifiedList.findIndex(item => item.isUser);
+      if (userRankIndex !== -1) {
+        kpiRank.textContent = `#${userRankIndex + 1} of ${qualifiedList.length}`;
+        kpiRankSub.textContent = "Sorted by UPH (highest first)";
+      } else {
+        kpiRank.textContent = "Unranked";
+        kpiRankSub.textContent = "Hidden by 2.0h anti-sprint filter";
+      }
+
+      // 5. Update Reference Lines (3-Shift Average & Site Target)
+      legendAvgLabel.textContent = `3-Shift Avg (${threeShiftAvgUph})`;
+      avgRefTag.textContent = `3-Shift Avg: ${threeShiftAvgUph} UPH`;
+
+      const avgPct = Math.min(98, Math.max(4, (threeShiftAvgUph / CHART_MAX_UPH) * 100));
+      const targetPct = Math.min(98, Math.max(4, (TARGET_UPH / CHART_MAX_UPH) * 100));
+      avgRefLine.style.left = `${avgPct}%`;
+      targetRefLine.style.left = `${targetPct}%`;
+
+      // 6. Build Leaderboard Rows
+      // If active user is under 2.0h while filter is active, show a personal preview card at the top
+      const displayRows = [...qualifiedList];
+      if (userRankIndex === -1) {
+        displayRows.unshift({
+          ...currentUser,
+          uph: userUph,
+          isUser: true,
+          isQualified: false,
+          unrankedPreview: true
+        });
+      }
+
+      const maxPackages = Math.max(...displayRows.map(r => r.packages), 1);
+      barRowsMount.innerHTML = "";
+
+      let rankedCounter = 0;
+      displayRows.forEach(item => {
+        if (!item.unrankedPreview) {
+          rankedCounter += 1;
+        }
+
+        const displayName = item.isUser
+          ? `${item.name}`
+          : `Operator #${String(rankedCounter).padStart(2, "0")}`;
+
+        const barWidthPct = Math.min(100, Math.max(12, (item.uph / CHART_MAX_UPH) * 100));
+        const pkgWidthPct = Math.min(100, Math.max(10, (item.packages / maxPackages) * 100));
+
+        const rowEl = document.createElement("div");
+        rowEl.className = [
+          "bar-row",
+          item.isUser ? "is-user" : "",
+          !item.isQualified ? "is-under-threshold" : ""
+        ].filter(Boolean).join(" ");
+
+        rowEl.innerHTML = `
+          <div class="rank-cell">${item.unrankedPreview ? "—" : `#${rankedCounter}`}</div>
+          <div class="name-cell">
+            <div class="op-label">
+              <span>${displayName}</span>
+              ${item.isUser ? '<span class="you-pill">YOU</span>' : ""}
+            </div>
+            <div class="op-shift-meta">${item.shift} · ${formatMinutes(item.minutes)}</div>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width: ${barWidthPct}%;">
+              <span class="bar-uph-text">${item.uph}</span>
+            </div>
+          </div>
+          <div class="pkgs-cell" title="Total packages processed">
+            <span class="pkgs-badge">${item.packages.toLocaleString()}</span>
+            <div class="pkgs-sub-bar">
+              <div class="pkgs-sub-fill" style="width: ${pkgWidthPct}%;"></div>
+            </div>
+          </div>
+        `;
+
+        barRowsMount.appendChild(rowEl);
+      });
+
+      requestAnimationFrame(alignOverlayTrack);
+    }
+
+    function alignOverlayTrack() {
+      const firstTrack = barRowsMount.querySelector(".bar-track");
+      const containerRect = document.getElementById("barsContainer").getBoundingClientRect();
+      if (!firstTrack || !containerRect.width) return;
+
+      const trackRect = firstTrack.getBoundingClientRect();
+      const leftOffset = trackRect.left - containerRect.left;
+      const rightOffset = containerRect.right - trackRect.right;
+
+      overlayTrack.style.left = `${Math.max(0, leftOffset)}px`;
+      overlayTrack.style.right = `${Math.max(0, rightOffset)}px`;
+    }
+
+    /* ========================================================================
+       HARDWARE INTEGRATIONS (WEB NFC, CAMERA BARCODE, USB/BLUETOOTH WEDGE)
+       ======================================================================== */
+    async function startNfcScan() {
+      if (!("NDEFReader" in window)) {
+        setHardwareStatus(
+          "warning",
+          `<strong>Web NFC Unavailable on This Browser:</strong> Web NFC requires <strong>Chrome on Android</strong> over HTTPS. Use a <strong>Demo Profile</strong> below or a USB badge reader.`
+        );
+        return;
+      }
+
+      try {
+        const ndef = new NDEFReader();
+        await ndef.scan();
+        setHardwareStatus(
+          "info",
+          `<strong>NFC Reader Active:</strong> Hold your Amazon badge against the back of your Android phone now...`
+        );
+
+        ndef.onreading = event => {
+          const serial = event.serialNumber
+            ? event.serialNumber.replace(/:/g, "").slice(-5)
+            : "40812";
+          loginWithBadge(serial);
+        };
+
+        ndef.onreadingerror = () => {
+          setHardwareStatus(
+            "warning",
+            `<strong>Encrypted HID Badge Detected:</strong> Amazon corporate badges use encrypted MIFARE/HID sectors, so raw serial reading may be restricted by Android. Use a <strong>Demo Profile</strong> below for your demo!`
+          );
+        };
+      } catch (err) {
+        setHardwareStatus(
+          "warning",
+          `<strong>NFC Permission or Hardware Notice:</strong> ${err.message || "Could not start NFC reader."} Select a <strong>Demo Profile</strong> below to test.`
+        );
+      }
+    }
+
+    async function startCameraScan() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setHardwareStatus(
+          "warning",
+          `<strong>Camera Access Unavailable:</strong> Your browser does not support camera scanning here. Select a <strong>Demo Profile</strong> below.`
+        );
+        return;
+      }
+
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" }
+        });
+        cameraPreview.srcObject = cameraStream;
+        await cameraPreview.play();
+        cameraContainer.classList.remove("hidden");
+        cameraStatusText.textContent = "Align badge barcode inside frame...";
+
+        if ("BarcodeDetector" in window) {
+          const detector = new BarcodeDetector({ formats: ["code_128", "code_39", "qr_code"] });
+          const scanLoop = async () => {
+            if (!cameraStream) return;
+            try {
+              const barcodes = await detector.detect(cameraPreview);
+              if (barcodes.length > 0 && barcodes[0].rawValue) {
+                loginWithBadge(barcodes[0].rawValue);
+                return;
+              }
+            } catch (_) {
+              // Ignore transient frame decode errors
+            }
+            requestAnimationFrame(scanLoop);
+          };
+          requestAnimationFrame(scanLoop);
+        } else {
+          cameraStatusText.textContent = "Camera active (BarcodeDetector API unsupported on this browser — tap a Demo Profile below).";
+        }
+      } catch (err) {
+        setHardwareStatus(
+          "warning",
+          `<strong>Camera Permission Declined:</strong> ${err.message || "Unable to open camera."} Tap a <strong>Demo Profile</strong> below.`
+        );
+      }
+    }
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+      cameraPreview.srcObject = null;
+      cameraContainer.classList.add("hidden");
+    }
+
+    // Keyboard-Wedge USB/Bluetooth HID Badge Reader Listener
+    document.addEventListener("keydown", event => {
+      if (activeBadgeId) {
+        resetInactivityTimer();
+        return;
+      }
+
+      const now = Date.now();
+      if (now - wedgeLastKeyTime > 120) {
+        wedgeBuffer = "";
+      }
+      wedgeLastKeyTime = now;
+
+      if (event.key === "Enter" && wedgeBuffer.length >= 4) {
+        const scannedCode = wedgeBuffer;
+        wedgeBuffer = "";
+        loginWithBadge(scannedCode);
+      } else if (/^[a-zA-Z0-9]$/.test(event.key)) {
+        wedgeBuffer += event.key;
+      }
+    });
+
+    /* ========================================================================
+       EVENT LISTENERS
+       ======================================================================== */
+    document.querySelectorAll(".demo-profile-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        loginWithBadge(btn.getAttribute("data-badge"));
+      });
+    });
+
+    logoutBtn.addEventListener("click", logoutSession);
+    nfcScanBtn.addEventListener("click", startNfcScan);
+    cameraScanBtn.addEventListener("click", startCameraScan);
+    closeCameraBtn.addEventListener("click", stopCamera);
+
+    simulatePackBtn.addEventListener("click", () => {
+      const currentUser = operators.find(op => op.id === activeBadgeId);
+      if (!currentUser) return;
+
+      currentUser.packages += 10;
+      currentUser.minutes += 1;
+      resetInactivityTimer();
+      renderDashboard();
+    });
+
+    minHoursToggle.addEventListener("change", () => {
+      enforceMinTwoHours = minHoursToggle.checked;
+      filterStatusDesc.textContent = enforceMinTwoHours
+        ? "Active — Hiding short-sprint sessions under 2.0 hrs"
+        : "Disabled — Showing all operators including < 2.0 hr sessions";
+      resetInactivityTimer();
+      renderDashboard();
+    });
+
+    window.addEventListener("resize", () => {
+      if (activeBadgeId) {
+        alignOverlayTrack();
+      }
+    });
+
+    ["click", "touchstart"].forEach(evtName => {
+      document.addEventListener(evtName, () => {
+        if (activeBadgeId) {
+          resetInactivityTimer();
+        }
+      }, { passive: true });
+    });
+  </script>
+</body>
+</html>
