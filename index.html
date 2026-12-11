@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -613,6 +614,162 @@
       font-size: 0.78rem;
       color: var(--text-secondary);
       margin-top: 5px;
+    }
+
+    /* ==========================================================================
+       3-SHIFT PODIUM STANDINGS (PLACE 1, PLACE 2, PLACE 3)
+       ========================================================================== */
+    .shift-podium-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .shift-podium-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .shift-podium-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .shift-podium-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .podium-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 680px) {
+      .podium-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .podium-slot {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .podium-slot.place-1 {
+      background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 100%);
+      border-color: #FCD34D;
+    }
+
+    .podium-slot.place-2 {
+      background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 100%);
+      border-color: #CBD5E1;
+    }
+
+    .podium-slot.place-3 {
+      background: linear-gradient(180deg, #FFF7ED 0%, #FFFFFF 100%);
+      border-color: #FED7AA;
+    }
+
+    .podium-slot.is-current-shift {
+      box-shadow: 0 0 0 2px var(--accent-orange);
+    }
+
+    .podium-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .place-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .place-1 .place-badge {
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #F59E0B;
+    }
+
+    .place-2 .place-badge {
+      background: #E2E8F0;
+      color: #334155;
+      border: 1px solid #94A3B8;
+    }
+
+    .place-3 .place-badge {
+      background: #FFEDD5;
+      color: #9A3412;
+      border: 1px solid #FB923C;
+    }
+
+    .your-shift-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      background: var(--header-bg);
+      color: #FFFFFF;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .podium-shift-name {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+    }
+
+    .podium-rate-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      border-top: 1px dashed var(--border-color);
+      padding-top: 8px;
+    }
+
+    .podium-uph {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .place-1 .podium-uph {
+      color: #B45309;
+    }
+
+    .podium-meta {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-align: right;
     }
 
     /* Interactive Controls Bar */
@@ -1272,6 +1429,28 @@
         </div>
       </div>
 
+      <!-- 3-Shift Average Podium (Place 1, Place 2, Place 3) -->
+      <div class="shift-podium-card">
+        <div class="shift-podium-header">
+          <div class="shift-podium-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.3">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+              <path d="M4 22h16"></path>
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+            </svg>
+            <span>Shift-vs-Shift Average Standings (Last 3 Shifts)</span>
+          </div>
+          <div class="shift-podium-sub">Ranked by mean SPP operator UPH per shift</div>
+        </div>
+
+        <div class="podium-grid" id="shiftPodiumMount">
+          <!-- Place 1, Place 2, Place 3 cards rendered dynamically -->
+        </div>
+      </div>
+
       <!-- Interactive Controls Bar -->
       <div class="controls-bar">
         <label class="toggle-group" for="minHoursToggle">
@@ -1422,6 +1601,7 @@
     const minHoursToggle = document.getElementById("minHoursToggle");
     const filterStatusDesc = document.getElementById("filterStatusDesc");
     const legendAvgLabel = document.getElementById("legendAvgLabel");
+    const shiftPodiumMount = document.getElementById("shiftPodiumMount");
     const barRowsMount = document.getElementById("barRowsMount");
     const overlayTrack = document.getElementById("overlayTrack");
     const targetRefLine = document.getElementById("targetRefLine");
@@ -1546,6 +1726,54 @@
       const threeShiftAvgUph = qualifiedList.length > 0
         ? Math.round(totalQualifiedUph / qualifiedList.length)
         : TARGET_UPH;
+
+      // 3b. Compute Per-Shift Operator Average Standings (Place 1, Place 2, Place 3)
+      const shiftDefinitions = [
+        { key: "Current Shift", label: "Current Shift (Early)" },
+        { key: "Prev Shift 1",  label: "Previous Shift 1 (Night)" },
+        { key: "Prev Shift 2",  label: "Previous Shift 2 (Late)" }
+      ];
+
+      const shiftStandings = shiftDefinitions
+        .map(def => {
+          const shiftOps = qualifiedList.filter(op => op.shift === def.key);
+          const avgUph = shiftOps.length > 0
+            ? Math.round(shiftOps.reduce((sum, op) => sum + op.uph, 0) / shiftOps.length)
+            : 0;
+          return {
+            ...def,
+            avgUph,
+            operatorCount: shiftOps.length,
+            isActiveUserShift: currentUser.shift === def.key
+          };
+        })
+        .sort((a, b) => b.avgUph - a.avgUph);
+
+      shiftPodiumMount.innerHTML = "";
+      shiftStandings.forEach((shiftItem, idx) => {
+        const placeNum = idx + 1;
+        const slotEl = document.createElement("div");
+        slotEl.className = [
+          "podium-slot",
+          `place-${placeNum}`,
+          shiftItem.isActiveUserShift ? "is-current-shift" : ""
+        ].filter(Boolean).join(" ");
+
+        slotEl.innerHTML = `
+          <div>
+            <div class="podium-top">
+              <span class="place-badge">Place ${placeNum}</span>
+              ${shiftItem.isActiveUserShift ? '<span class="your-shift-tag">YOUR SHIFT</span>' : ""}
+            </div>
+            <div class="podium-shift-name" style="margin-top: 6px;">${shiftItem.label}</div>
+          </div>
+          <div class="podium-rate-row">
+            <div class="podium-uph">${shiftItem.avgUph > 0 ? `${shiftItem.avgUph} UPH` : "—"}</div>
+            <div class="podium-meta">Avg across ${shiftItem.operatorCount} op${shiftItem.operatorCount === 1 ? "" : "s"}</div>
+          </div>
+        `;
+        shiftPodiumMount.appendChild(slotEl);
+      });
 
       // 4. Update KPI Cards
       kpiUph.textContent = `${userUph} UPH`;
@@ -1819,3 +2047,4 @@
   </script>
 </body>
 </html>
+```
